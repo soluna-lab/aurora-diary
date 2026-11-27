@@ -6,7 +6,7 @@ import { ParticleField } from "@/components/ParticleField";
 import { EmotionOrb } from "@/components/EmotionOrb";
 import { DiaryInput } from "@/components/DiaryInput";
 import { AdGate } from "@/components/AdGate";
-import { ColorTimeline } from "@/components/ColorTimeline";
+;
 import { ShareButton } from "@/components/ShareButton";
 import { logEvent, initSessionTracking } from "@/lib/logEvent";
 import {
@@ -21,6 +21,10 @@ import { OnboardingOverlay } from "@/components/OnboardingOverlay";
 
 const WallpaperExport = dynamic(
   () => import("@/components/WallpaperExport").then(m => ({ default: m.WallpaperExport })),
+  { ssr: false }
+);
+const DynamicColorTimeline = dynamic(
+  () => import("@/components/ColorTimeline").then(m => ({ default: m.ColorTimeline })),
   { ssr: false }
 );
 
@@ -335,7 +339,7 @@ export default function HomePage() {
               </h2>
             </div>
 
-            <ColorTimeline entries={entries} ym={ym} />
+            <DynamicColorTimeline entries={entries} ym={ym} />
 
             <div style={{ display: "flex", flexDirection: "column", gap: 16, padding: "24px 20px 0" }}>
               <div style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.06)", borderRadius: 14, padding: "16px 20px" }}>
