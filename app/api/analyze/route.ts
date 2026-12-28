@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { AnalyzeResult, Emotion, EmotionWeight } from "@/lib/types";
 import { EMOTION_META, blendEmotionColors } from "@/lib/emotions";
+import { groqJson } from "@/lib/groq";
 
 const EMOTIONS = Object.keys(EMOTION_META) as Emotion[];
 
@@ -39,33 +40,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: combined },
-        ],
-        max_tokens: 220,
-        temperature: 0.3,
-        response_format: { type: "json_object" },
-      }),
-    });
-
-    if (!res.ok) return NextResponse.json(fallback(), { status: 200 });
-
-    const data = await res.json() as { choices: { message: { content: string } }[] };
-    const raw = data.choices?.[0]?.message?.content ?? "";
-    const parsed = JSON.parse(raw) as {
+    const parsed = await groqJson<{
       emotions: { emotion: string; weight: number }[];
       keywords: string[];
       summary: string;
-    };
+    }>(apiKey, SYSTEM_PROMPT, combined, 0.3);
+    if (!parsed) return NextResponse.json(fallback(), { status: 200 });
 
     const rawEmotions = Array.isArray(parsed.emotions) ? parsed.emotions : [];
     const emotions: EmotionWeight[] = rawEmotions

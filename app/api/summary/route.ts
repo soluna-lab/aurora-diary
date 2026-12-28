@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Emotion } from "@/lib/types";
+import { groqJson } from "@/lib/groq";
 
 const SYSTEM_PROMPT = `あなたは感情を色と揺らぎで観測するアシスタントです。
 ユーザーの1ヶ月分の感情記録から、叙情的な月次まとめを生成してください。
@@ -36,29 +37,9 @@ export async function POST(req: NextRequest) {
     .slice(0, 1500);
 
   try {
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: `${month}の記録:\n${digest}` },
-        ],
-        max_tokens: 100,
-        temperature: 0.7,
-        response_format: { type: "json_object" },
-      }),
-    });
+    const parsed = await groqJson<{ text: string }>(apiKey, SYSTEM_PROMPT, `${month}の記録:\n${digest}`, 0.7);
+    if (!parsed) return NextResponse.json({ text: buildFallbackSummary(entries) });
 
-    if (!res.ok) return NextResponse.json({ text: buildFallbackSummary(entries) });
-
-    const data = await res.json() as { choices: { message: { content: string } }[] };
-    const raw = data.choices?.[0]?.message?.content ?? "";
-    const parsed = JSON.parse(raw) as { text: string };
     return NextResponse.json({ text: (parsed.text ?? "").slice(0, 60) });
   } catch {
     return NextResponse.json({ text: buildFallbackSummary(entries) });
